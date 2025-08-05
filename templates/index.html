@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Face Detector</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      color: white;
+      text-align: center;
+    }
+
+    video#bgVideo {
+      position: fixed;
+      top: 0;
+      left: 0;
+      min-width: 100%;
+      min-height: 100%;
+      z-index: -1;
+      object-fit: cover;
+    }
+
+    h1 {
+      margin-top: 80px;
+      background-color: rgba(0, 0, 0, 0.6);
+      padding: 20px 40px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+
+    #output {
+      margin-top: 20px;
+      font-size: 22px;
+      font-weight: bold;
+      background-color: rgba(0, 0, 0, 0.5);
+      display: inline-block;
+      padding: 12px 24px;
+      border-radius: 10px;
+      white-space: pre-line;
+    }
+
+    .success { color: #00ff88; }
+    .error { color: #ff4444; }
+    .warning { color: #ffc107; }
+
+    input[type="file"] {
+      margin-top: 30px;
+      font-size: 18px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 14px 30px;
+      font-size: 18px;
+      background-color: #28a745;
+      border: none;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #218838;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background video -->
+  <video autoplay muted loop id="bgVideo">
+    <source src="/static/bg_video.mp4" type="video/mp4">
+    Your browser does not support HTML5 video.
+  </video>
+
+  <h1>AI Face Detection</h1><br>
+
+  <input type="file" id="imageInput" accept="image/*"><br>
+  <button id="checkButton">Check Image</button>
+
+  <div id="output"></div>
+
+  <script>
+  document.getElementById("checkButton").addEventListener("click", async () => {
+    const input = document.getElementById("imageInput");
+    const output = document.getElementById("output");
+
+    if (input.files.length === 0) {
+      output.innerText = "Please select an image.";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", input.files[0]);
+
+    output.innerText = "Analyzing...";
+
+    try {
+      const response = await fetch("/predict", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await response.json();
+
+      // Show custom messages
+     if (data.result === "Real Face") {
+  output.innerText =  `Real Face detected\nConfidence: ${data.confidence.toFixed(2)}%`;
+} else if (data.result === "Fake Face") {
+  output.innerText = ` Fake Face detected\nConfidence: ${data.confidence.toFixed(2)}%`;
+} else if (data.result === "Photoshopped Real Face") {
+  output.innerText = `⚠Real Face but edited (Photoshopped)\nConfidence: ${data.confidence.toFixed(2)}%`;
+} else {
+  output.innerText = `Result: ${data.result}\nConfidence: ${data.confidence.toFixed(2)}%`;
+}
+
+    } catch (error) {
+      output.innerText = "Prediction failed. Please try again.";
+      console.error("Error:", error);
+    }
+  });
+</script>
+
+</body>
+</html>
